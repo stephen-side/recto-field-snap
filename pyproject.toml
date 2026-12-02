@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recto-field-snap"
+version = "2.0.0"
+description = "Hole-free multi-modal Surf+CT papyrus surface transport and exact 3D normal clearance (.tifxyz) for Vesuvius Challenge virtual unwrapping."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "stephen-side"}
+]
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.11",
+  "httpx>=0.25",
+]
+
+[project.urls]
+Repository = "https://github.com/stephen-side/recto-field-snap"
+
+[project.scripts]
+recto-field-snap = "holosnap.__main__:main"
+holosnap = "holosnap.__main__:main"
+
+[tool.setuptools]
+packages = ["holosnap", "holofield", "villa_integration"]
+py-modules = ["s3_zarr_streamer", "tifxyz_io", "ct_normal_contrast"]
+
+[tool.setuptools.package-data]
+holosnap = ["csrc/*.cpp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

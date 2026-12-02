@@ -1,0 +1,106 @@
+{
+  "band_id": "P4-B4",
+  "z_l2": [
+    6912,
+    8448
+  ],
+  "execution_environment": {
+    "gpu_name": "NVIDIA GeForce RTX 4080 SUPER"
+  },
+  "windings": 126,
+  "valid_vertices": 6046628,
+  "exact_1to1_native_mask_parity": true,
+  "zero_holes_carved": true,
+  "top_ink_8192_slice": {
+    "x0": 262144,
+    "x1": 270336,
+    "arm_a_fg_pixels": 578286,
+    "holofield_v2_fg_pixels": 582620,
+    "rel_slice_gain_pct": 0.749
+  },
+  "arm_a": {
+    "model": "scrollprize/ink-coverage-32um",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_fg_pixels": 4599089,
+    "total_pixels": 202173561,
+    "overall_fg_fraction": 0.022748221761796045,
+    "overall_line_score": 0.4742659290584745,
+    "overall_column_score": 0.12368830939346595,
+    "total_fg_area_cm2": 67.8163267584,
+    "pixel_size_um": 38.4,
+    "valid_flat_pixels": 112992153,
+    "p95_strip": 91.2852,
+    "p95_valid": 195.2755,
+    "mean_valid_ink": 24.2724,
+    "gim_elapsed_s": 595.15
+  },
+  "holofield_v2": {
+    "model": "scrollprize/ink-coverage-32um",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_fg_pixels": 5007857,
+    "total_pixels": 202173561,
+    "overall_fg_fraction": 0.024770088508259496,
+    "overall_line_score": 0.4582077002488298,
+    "overall_column_score": 0.10469317961712953,
+    "total_fg_area_cm2": 73.8438561792,
+    "pixel_size_um": 38.4,
+    "valid_flat_pixels": 112992153,
+    "p95_strip": 99.7494,
+    "p95_valid": 200.1354,
+    "mean_valid_ink": 26.3795,
+    "gim_elapsed_s": 415.27
+  },
+  "deltas": {
+    "fg_pixels_gain": 408768,
+    "fg_area_cm2_gain": 6.0275,
+    "rel_fg_gain_pct": 8.888,
+    "valid_flat_retention": 1.0,
+    "column_score_delta": -0.019,
+    "line_score_delta": -0.01606
+  },
+  "figure_bytes": 424401,
+  "elapsed_s": 4914.27,
+  "frozen_holofield_v2_params_verified": {
+    "dz": 8.0,
+    "n_theta": 512,
+    "profile_dr": 0.5,
+    "density_warp": false,
+    "w_star": null,
+    "void_floor": 0.55,
+    "d_perp": 3.55,
+    "d_clear": 3.65,
+    "clear_iters": 12,
+    "pre_smooth": [
+      0.55,
+      0.75
+    ],
+    "pre_smooth_cap": 6.0,
+    "lam_scale": 1.0,
+    "max_vertex_move": 35.0,
+    "export_mode": "native"
+  }
+}

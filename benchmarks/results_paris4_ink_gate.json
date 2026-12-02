@@ -1,0 +1,110 @@
+{
+  "scroll": "PHercParis4",
+  "band_z_l2": [
+    9984,
+    11520
+  ],
+  "elapsed_remote_s": 5678.38,
+  "holosnap_report": {
+    "umbilicus_scale_applied": 1.0,
+    "coord_scale_zyx": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cylindrical_grid_shape": [
+      126,
+      512,
+      201
+    ],
+    "observed_ray_fraction": 0.9370339676863697,
+    "min_cylindrical_gap_vx": 4.120000242935021,
+    "windings_written": 126,
+    "valid_vertices_moved": 7876448,
+    "median_abs_move_vx": 1.2165525125342356,
+    "p95_abs_move_vx": 5.856558229544323,
+    "max_abs_move_vx": 16.0,
+    "timings_ms": {
+      "project_cyl_ms": 90782.9,
+      "zarr_stream_ms": 253617.3,
+      "deconv_1d_ms": 107230.5,
+      "tiled_ishikawa_2stage_ms": 1485117.2,
+      "global_pava_refine_ms": 200641.2,
+      "tifxyz_write_ms": 9206.0,
+      "total_ms": 2150301.2
+    }
+  },
+  "top_ink_8192_slice": {
+    "x0": 253952,
+    "x1": 262144,
+    "arm_a_fg_pixels": 569152,
+    "holosnap_v1_fg_pixels": 652020
+  },
+  "raw_gen19": {
+    "ink_dir": "raw_gen19/ink",
+    "model": "scrollprize/ink-coverage-32um",
+    "model_dir": "snapshots/d79c5860674fddd53370a59ee92f229c9b9de88c",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_fg_pixels": 3789556,
+    "total_pixels": 256200251,
+    "overall_fg_fraction": 0.014791382854656141,
+    "overall_line_score": 0.437678334811184,
+    "overall_column_score": 0.12572553440217143,
+    "total_fg_area_cm2": 55.8792769536,
+    "pixel_size_um": 38.4,
+    "valid_flat_pixels": 126980321,
+    "p95_strip": 78.7838,
+    "p95_valid": 192.5898,
+    "mean_valid_ink": 23.261
+  },
+  "holosnap_mode0": {
+    "ink_dir": "holosnap_mode0/ink",
+    "model": "scrollprize/ink-coverage-32um",
+    "model_dir": "snapshots/d79c5860674fddd53370a59ee92f229c9b9de88c",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_fg_pixels": 4079158,
+    "total_pixels": 256200251,
+    "overall_fg_fraction": 0.015921756454485285,
+    "overall_line_score": 0.4118323467798392,
+    "overall_column_score": 0.14356297741041252,
+    "total_fg_area_cm2": 60.1496322048,
+    "pixel_size_um": 38.4,
+    "valid_flat_pixels": 126980321,
+    "p95_strip": 81.7681,
+    "p95_valid": 195.6563,
+    "mean_valid_ink": 24.0428
+  },
+  "reader_v4_status": "failed_nonfatal",
+  "visual_figures": {
+    "files_bytes": {
+      "paris4_8192px_top_ink_ab.jpg": 939135
+    },
+    "total_mb": 0.896,
+    "tarball_bytes": 845777
+  },
+  "reader_v4_error": "rv4_raw_gen19.tif', '--overlap', '0.5', '--blend-mode', 'hann', '--direction', 'both', '--no-compile']' returned non-zero exit status 1.\n"
+}

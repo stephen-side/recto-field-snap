@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.dll
+*.dylib
+*.obj
+*.exp
+*.lib
+*.egg-info/
+build/
+dist/
+.pytest_cache/

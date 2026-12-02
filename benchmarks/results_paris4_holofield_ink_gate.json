@@ -1,0 +1,166 @@
+{
+  "scroll": "PHercParis4",
+  "band_z_l2": [
+    9984,
+    11520
+  ],
+  "execution_environment": {
+    "mode": "LOCAL_WSL2_RTX_4080_SUPER",
+    "gpu_name": "NVIDIA GeForce RTX 4080 SUPER",
+    "colab_cu_spent": 0.0,
+    "part1_tar_sha256": "09edd9cd8b63abc460ffca141090d8670a30de48a8ad7776e13989742bb43476",
+    "peak_rss_mb": 8898.29
+  },
+  "elapsed_remote_s": 10328.63,
+  "native_parity_verified": {
+    "windings": 126,
+    "valid_vertices": 7876448,
+    "exact_1to1": true
+  },
+  "top_ink_8192_slice": {
+    "x0": 253952,
+    "x1": 262144,
+    "arm_a_fg_pixels": 569152,
+    "holosnap_v1_fg_pixels": 652020,
+    "holofield_v2_fg_pixels": 667747
+  },
+  "raw_gen19_persisted": {
+    "total_fg_pixels": 3789556,
+    "total_pixels": 256200251,
+    "valid_flat_pixels": 126980321,
+    "total_fg_area_cm2": 55.8792769536,
+    "overall_column_score": 0.12572553440217143,
+    "overall_line_score": 0.437678334811184,
+    "p95_strip": 78.7838,
+    "p95_valid": 192.5898,
+    "mean_valid_ink": 23.261,
+    "top_ink_8192_slice_x0": 253952,
+    "top_ink_8192_slice_x1": 262144,
+    "top_ink_8192_slice_fg_pixels": 569152,
+    "ink_dir": "raw_gen19/ink",
+    "model": "scrollprize/ink-coverage-32um",
+    "model_dir": "snapshots/d79c5860674fddd53370a59ee92f229c9b9de88c",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "overall_fg_fraction": 0.014791382854656141,
+    "pixel_size_um": 38.4
+  },
+  "holosnap_v1_persisted": {
+    "total_fg_pixels": 4079158,
+    "valid_flat_pixels": 126980321,
+    "total_fg_area_cm2": 60.1496322048,
+    "overall_column_score": 0.14356297741041252,
+    "overall_line_score": 0.4118323467798392,
+    "p95_strip": 81.7681,
+    "mean_valid_ink": 24.0428,
+    "top_ink_8192_slice_fg_pixels": 652020,
+    "ink_dir": "holosnap_mode0/ink",
+    "model": "scrollprize/ink-coverage-32um",
+    "model_dir": "snapshots/d79c5860674fddd53370a59ee92f229c9b9de88c",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_pixels": 256200251,
+    "overall_fg_fraction": 0.015921756454485285,
+    "pixel_size_um": 38.4,
+    "p95_valid": 195.6563
+  },
+  "pr2712_cm_persisted": {
+    "valid_flat_pixels": 71469737,
+    "total_fg_pixels": 2919156,
+    "total_fg_area_cm2": 43.045,
+    "overall_column_score": 0.12787809425704483,
+    "overall_line_score": 0.41341671230892824
+  },
+  "holofield_v2": {
+    "ink_dir": "holofield_v2/ink",
+    "model": "scrollprize/ink-coverage-32um",
+    "model_dir": "snapshots/d79c5860674fddd53370a59ee92f229c9b9de88c",
+    "checkpoint": "checkpoint_final.pth",
+    "folds": [
+      0,
+      1,
+      2
+    ],
+    "fg_threshold": 0.5,
+    "col_width_px": 850.0,
+    "col_width_tol": 0.15,
+    "line_pitch_px": [
+      80.0,
+      120.0
+    ],
+    "total_fg_pixels": 4337916,
+    "total_pixels": 256200251,
+    "overall_fg_fraction": 0.01693173985219866,
+    "overall_line_score": 0.4844888109524124,
+    "overall_column_score": 0.15209772330183266,
+    "total_fg_area_cm2": 63.9651741696,
+    "pixel_size_um": 38.4,
+    "valid_flat_pixels": 126980390,
+    "p95_strip": 84.2249,
+    "p95_valid": 196.3996,
+    "mean_valid_ink": 24.6715,
+    "reader_v4_d0_fg_pixels": 46865
+  },
+  "ct_cross_section_status": "ok",
+  "reader_v4_status": "ok",
+  "visual_figures": {
+    "files_bytes": {
+      "paris4_holofield_8192px_top_ink_ab.jpg": 1689810,
+      "paris4_holofield_ct_cross_section_ab.jpg": 1196931,
+      "paris4_holofield_reader_v4_d0_ab.jpg": 86290
+    },
+    "total_mb": 2.835
+  },
+  "step_c_promotion_evaluation": {
+    "PROMOTE_HOLOFIELD_TO_V2": true,
+    "decision": "PROMOTE_HOLOFIELD_V2",
+    "checks": {
+      "total_fg_pixels_ge_4168512_plus10pct_vs_A": true,
+      "valid_flat_pixels_exact_126980321_100pct": true,
+      "valid_flat_pixels_literal_eq_126980321": false,
+      "overall_column_score_ge_0p1436": true,
+      "overall_line_score_ge_0p420": true
+    },
+    "thresholds": {
+      "min_total_fg_pixels": 4168512,
+      "exact_valid_flat_pixels": 126980321,
+      "min_overall_column_score": 0.1436,
+      "min_overall_line_score": 0.42
+    },
+    "comparisons": {
+      "holofield_total_fg_pixels": 4337916,
+      "holofield_total_fg_area_cm2": 63.9652,
+      "rel_fg_gain_vs_arm_a": 0.1447,
+      "rel_fg_gain_vs_holosnap_v1": 0.06343,
+      "rel_fg_gain_vs_pr2712_cm": 0.48602,
+      "valid_flat_retention_vs_arm_a": 1.000001,
+      "column_score_delta_vs_arm_a": 0.02637,
+      "column_score_delta_vs_holosnap_v1": 0.00853,
+      "line_score_delta_vs_arm_a": 0.04681,
+      "line_score_delta_vs_holosnap_v1": 0.07266
+    }
+  },
+  "raw_gen19_reader_v4_d0_fg_pixels": 48645
+}
