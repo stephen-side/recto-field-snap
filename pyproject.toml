@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "recto-field-snap"
-version = "2.0.1"
+version = "2.0.2"
 description = "Hole-free multi-modal Surf+CT papyrus surface transport and exact 3D normal clearance (.tifxyz) for Vesuvius Challenge virtual unwrapping."
 readme = "README.md"
 requires-python = ">=3.10"

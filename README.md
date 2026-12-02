@@ -105,9 +105,9 @@ recto-field-snap \
 
 See [`villa_integration/VILLA_PR_GUIDE.md`](villa_integration/VILLA_PR_GUIDE.md) for the optional post-refinement hook in `ScrollPrize/villa/spiral-fitting/fit_spiral.py`. Surface-only presets (`--preset v1-512x8` and `--preset fast-384x10`) remain available when micro-CT streaming is omitted.
 
-Operational notes:
-- Coordinate frame: `--meshes`, `--umbilicus` (after `--umbilicus-scale`), and `--surface-level` must share the same voxel coordinate frame (for example, L2 voxels matching `fit_spiral.py` output).
-- Spliced windings and atomic output: pass `--spliced` to refine `fit_spiral.py --splice` (`wNNN_spliced`) directories while preserving folder names and `area_cm2` metadata. `--out` must differ from `--meshes` (in-place overwrite is refused) and is published atomically via a private staging directory; pass `--overwrite` to replace an existing `--out` directory.
+Operational notes (`v2.0.2`):
+- Coordinate frame and Zarr streaming: `--meshes`, `--umbilicus` (after `--umbilicus-scale`), and `--surface-level` must share the same voxel coordinate frame (for example, L2 voxels matching `fit_spiral.py` output). Zarr streaming uses exact ray-annulus footprint pruning without lossy coarse integer-mean pyramid skipping, so thin fine-level sheets are never dropped.
+- Spliced windings and atomic output: pass `--spliced` to refine `fit_spiral.py --splice` (`wNNN_spliced`) directories while preserving folder names, `area_cm2` metadata (forwarded in both native and remesh exports), and pre-publish `--run-ct-contrast` diagnostics. `--out` must not be or contain `--meshes` and is published atomically via a private staging directory (restoring any prior band on failure or interrupt); pass `--overwrite` to replace an existing `--out` directory.
 - TIFF compatibility and native cache: output `x/y/z.tif` files default to uncompressed Baseline float32 TIFF (`Compression=1`, `Predictor=1`) for direct compatibility with `PIL.Image`, `tifffile` without `imagecodecs`, and `VC3D`. The MIT C++20 Dinic extension (`holosnap/csrc/maxflow_mit.cpp`) compiles on first use into a user-private `0700` SHA-256 content-addressed cache (`~/.cache/recto_field_snap`, configurable via `RECTO_FIELD_SNAP_CACHE_DIR`).
 
 ## License and Dataset Attribution

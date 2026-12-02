@@ -35,6 +35,7 @@ from holofield import (  # noqa: E402
     build_seam_free_macro_chart,
     build_zero_sidelobe_multimodal_evidence,
     compute_mesh_integrity_stats,
+    export_cylindrical_windings_tifxyz,
     make_holofield_v2_config,  # noqa: F401
     project_exact_3d_normal_clearance,
     run_holofield_solver,
@@ -48,12 +49,8 @@ from holosnap import (  # noqa: E402,F401
     load_band_windings,
 )
 from holosnap import maxflow_bridge  # noqa: E402
-from s3_zarr_streamer import (  # noqa: E402,F401
-    CoarseOccupancyMap,
-    OMEZarrStreamer,
-    ZarrLevelSpec,
-    plan_coarse_occupancy_mapping,
-)
+from holosnap.real_scroll_adapter import stream_cylindrical_ray_profiles_zarr  # noqa: E402
+from s3_zarr_streamer import OMEZarrStreamer  # noqa: E402,F401
 from tifxyz_io import (  # noqa: E402,F401
     TifxyzSurface,
     atomic_band_publish,
@@ -112,7 +109,7 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
         )
         p2 = json.loads(cp_v2.stdout)
         self.assertEqual(p2["preset"], "v2-holofield")
-        self.assertEqual(p2["version"], "2.0.1")
+        self.assertEqual(p2["version"], "2.0.2")
         c = p2["config"]
         self.assertAlmostEqual(float(c["dz"]), 8.0)
         self.assertEqual(int(c["n_theta"]), 512)
@@ -279,6 +276,7 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
             z0=3200.0,
             z1=4200.0,
             edge=20.0,
+            spliced=False,
         )
 
         expected_figs = (
@@ -482,68 +480,12 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                 np.testing.assert_array_equal(read_raw_valid_mask(out_dir / name), rm)
                 self.assertAlmostEqual(float(np.min(s_out.z[rm])), 0.0, places=5)
 
-    def test_fix4_level_aware_translated_and_padded_coarse_occupancy(self) -> None:
-        """Level-aware coarse occupancy handles odd ceil/floor padding, translated origins, and missing metadata."""
-        # Case A: Odd ceil-padded pyramid (65 L0 slices -> 3 L5 slices, ratio 32x)
-        t_spec = ZarrLevelSpec(
-            level="0", zarr_format=2, shape=(65, 64, 64), chunks=(64, 64, 64),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=(1.0, 1.0, 1.0), voxel_translation_zyx=(0.0, 0.0, 0.0),
-        )
-        c_ceil = ZarrLevelSpec(
-            level="5", zarr_format=2, shape=(3, 2, 2), chunks=(3, 2, 2),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=(32.0, 32.0, 32.0), voxel_translation_zyx=(0.0, 0.0, 0.0),
-        )
-        omap_ceil = plan_coarse_occupancy_mapping(t_spec, c_ceil)
-        self.assertIsNotNone(omap_ceil)
-        assert omap_ceil is not None
-        occ_ceil = np.zeros((3, 2, 2), dtype=np.uint8)
-        occ_ceil[2, 0, 0] = 255  # Matter ONLY in slice 64 -> coarse index 2!
-        self.assertTrue(omap_ceil.chunk_overlaps_occupied(occ_ceil, 0, 64, 65, 0, 64, 0, 64))
-        self.assertFalse(omap_ceil.chunk_overlaps_occupied(occ_ceil, 0, 0, 32, 0, 64, 0, 64))
+    def test_fix4_retains_fine_zarr_chunks_without_lossy_coarse_pruning(self) -> None:
+        """Fine-level Zarr chunks with thin bright sheets are retained even when coarse mean-pyramid is zero."""
+        fine_chunk = np.zeros((8, 16, 16), dtype=np.uint8)
+        fine_chunk[4, 8, 12] = 255  # Thin 1-vx sheet whose integer-mean coarse level is 0!
+        coarse_zero = np.zeros((1, 2, 2), dtype=np.uint8)
 
-        # Case B: Odd floor-truncated pyramid (65 L0 slices -> 2 L5 slices): unrepresented slice 64 MUST be kept!
-        c_floor = ZarrLevelSpec(
-            level="5", zarr_format=2, shape=(2, 2, 2), chunks=(2, 2, 2),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=(32.0, 32.0, 32.0), voxel_translation_zyx=(0.0, 0.0, 0.0),
-        )
-        omap_floor = plan_coarse_occupancy_mapping(t_spec, c_floor)
-        self.assertIsNotNone(omap_floor)
-        assert omap_floor is not None
-        occ_empty = np.zeros((2, 2, 2), dtype=np.uint8)
-        self.assertTrue(omap_floor.chunk_overlaps_occupied(occ_empty, 0, 64, 65, 0, 64, 0, 64))
-
-        # Case C: Translated coarse origin (coarse z starts at physical coordinate 128.0)
-        t_big = ZarrLevelSpec(
-            level="0", zarr_format=2, shape=(256, 64, 64), chunks=(64, 64, 64),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=(1.0, 1.0, 1.0), voxel_translation_zyx=(0.0, 0.0, 0.0),
-        )
-        c_trans = ZarrLevelSpec(
-            level="5", zarr_format=2, shape=(4, 2, 2), chunks=(4, 2, 2),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=(32.0, 32.0, 32.0), voxel_translation_zyx=(128.0, 0.0, 0.0),
-        )
-        omap_tr = plan_coarse_occupancy_mapping(t_big, c_trans)
-        self.assertIsNotNone(omap_tr)
-        assert omap_tr is not None
-        occ_tr = np.zeros((4, 2, 2), dtype=np.uint8)
-        occ_tr[2, 0, 0] = 128  # Physical z=[192, 224)
-        self.assertTrue(omap_tr.chunk_overlaps_occupied(occ_tr, 0, 0, 64, 0, 64, 0, 64))     # Outside -> keep!
-        self.assertTrue(omap_tr.chunk_overlaps_occupied(occ_tr, 0, 192, 256, 0, 64, 0, 64))  # Occupied -> keep!
-        self.assertFalse(omap_tr.chunk_overlaps_occupied(occ_tr, 0, 128, 160, 0, 64, 0, 64)) # Empty -> prune!
-
-        # Case D: Missing scale metadata disables pruning safely
-        c_nometa = ZarrLevelSpec(
-            level="5", zarr_format=2, shape=(2, 2, 2), chunks=(2, 2, 2),
-            dtype=np.dtype("uint8"), fill_value=0, order="C", dimension_separator="/",
-            compressor=None, voxel_scale_zyx=None, voxel_translation_zyx=None,
-        )
-        self.assertIsNone(plan_coarse_occupancy_mapping(t_spec, c_nometa))
-
-        # Case E: OMEZarrStreamer.inspect_root() parses both scale and translation from OME-Zarr metadata
         fake_zattrs = json.dumps(
             {
                 "multiscales": [
@@ -557,10 +499,10 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                                 ],
                             },
                             {
-                                "path": "5",
+                                "path": "4",
                                 "coordinateTransformations": [
-                                    {"type": "scale", "scale": [32.0, 32.0, 32.0]},
-                                    {"type": "translation", "translation": [128.0, 0.0, 0.0]},
+                                    {"type": "scale", "scale": [8.0, 8.0, 8.0]},
+                                    {"type": "translation", "translation": [0.0, 0.0, 0.0]},
                                 ],
                             },
                         ]
@@ -568,57 +510,88 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                 ]
             }
         ).encode("utf-8")
-        fake_zarray_0 = json.dumps(
-            {"zarr_format": 2, "shape": [256, 64, 64], "chunks": [64, 64, 64], "dtype": "|u1", "fill_value": 0, "order": "C", "compressor": None}
-        ).encode("utf-8")
-        fake_zarray_5 = json.dumps(
-            {"zarr_format": 2, "shape": [4, 2, 2], "chunks": [4, 2, 2], "dtype": "|u1", "fill_value": 0, "order": "C", "compressor": None}
-        ).encode("utf-8")
         fake_http = {
             ".zgroup": b'{"zarr_format": 2}',
             ".zattrs": fake_zattrs,
-            "0/.zarray": fake_zarray_0,
-            "5/.zarray": fake_zarray_5,
+            "0/.zarray": json.dumps(
+                {
+                    "zarr_format": 2,
+                    "shape": [8, 16, 16],
+                    "chunks": [8, 16, 16],
+                    "dtype": "|u1",
+                    "fill_value": 0,
+                    "order": "C",
+                    "compressor": None,
+                }
+            ).encode("utf-8"),
+            "4/.zarray": json.dumps(
+                {
+                    "zarr_format": 2,
+                    "shape": [1, 2, 2],
+                    "chunks": [1, 2, 2],
+                    "dtype": "|u1",
+                    "fill_value": 0,
+                    "order": "C",
+                    "compressor": None,
+                }
+            ).encode("utf-8"),
+            "0/0.0.0": fine_chunk.tobytes(),
+            "4/0.0.0": coarse_zero.tobytes(),
         }
-        st = OMEZarrStreamer("https://example.invalid/mock.zarr")
-        try:
-            with mock.patch.object(
-                st,
-                "_http_get_bytes",
-                side_effect=lambda rel, allow_404=False: (fake_http.get(rel), rel in fake_http),
-            ):
-                sp0 = st.get_level_spec("0")
-                sp5 = st.get_level_spec("5")
-        finally:
-            st.close()
-        self.assertEqual(sp0.voxel_scale_zyx, (1.0, 1.0, 1.0))
-        self.assertEqual(sp0.voxel_translation_zyx, (0.0, 0.0, 0.0))
-        self.assertEqual(sp5.voxel_scale_zyx, (32.0, 32.0, 32.0))
-        self.assertEqual(sp5.voxel_translation_zyx, (128.0, 0.0, 0.0))
-        omap_parsed = plan_coarse_occupancy_mapping(sp0, sp5)
-        self.assertIsNotNone(omap_parsed)
-        assert omap_parsed is not None
-        self.assertEqual(omap_parsed.coarse_translation_zyx, (128.0, 0.0, 0.0))
+        requested: list[str] = []
+
+        def _fake_get(self_st, rel: str, allow_404: bool = False):
+            requested.append(rel)
+            return fake_http.get(rel), rel in fake_http
+
+        with mock.patch.object(OMEZarrStreamer, "_http_get_bytes", autospec=True, side_effect=_fake_get):
+            # Verify inspect_root caches both level_scales and level_translations consistently
+            with OMEZarrStreamer("https://example.invalid/mock.zarr") as st:
+                r1 = st.inspect_root()
+                r2 = st.inspect_root()
+                self.assertIn("level_translations", r1)
+                self.assertIn("level_translations", r2)
+                self.assertEqual(r1["level_translations"], r2["level_translations"])
+
+            umb = UmbilicusCurve(np.array([0.0, 8.0]), np.array([8.0, 8.0]), np.array([8.0, 8.0]))
+            _, profs = stream_cylindrical_ray_profiles_zarr(
+                zarr_uri="https://example.invalid/mock.zarr",
+                level="0",
+                umb=umb,
+                z_grid=np.array([4.0], dtype=np.float64),
+                thetas=np.array([0.0], dtype=np.float64),
+                r_min=0.0,
+                r_max=6.0,
+                profile_dr=1.0,
+            )
+
+        self.assertNotIn("4/0.0.0", requested)
+        self.assertIn("0/0.0.0", requested)
+        self.assertAlmostEqual(float(profs[0, 0, 4]), 255.0, places=3)
 
     def test_fix5_atomic_band_publish_refuses_inplace_and_rolls_back_on_error(self) -> None:
-        """Band publishing refuses in-place overwrite, guards overwrite=False, and rolls back cleanly on failure."""
+        """Band publishing refuses identical/ancestor overwrite, guards overwrite=False, and restores on BaseException."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            src = root / "fitted_band"
+            src = root / "meshes" / "fitted_band"
             dest = root / "refined_band"
-            src.mkdir()
+            src.mkdir(parents=True)
             (src / "sentinel.txt").write_text("input-original", encoding="utf-8")
 
-            # Refuse in-place overwrite immediately (both helper & villa hook)
+            # Refuse both exact in-place and any ancestor directory containing meshes_dir
             with self.assertRaises(ValueError):
                 refuse_inplace_band_dir(src, src)
+            with self.assertRaises(ValueError):
+                refuse_inplace_band_dir(src, src.parent)
+            with self.assertRaises(ValueError):
+                refuse_inplace_band_dir(src, root)
             with self.assertRaises(ValueError):
                 refine_fit_spiral_band_with_holofield(
                     fitted_windings_dir=src,
                     umbilicus_json_path=root / "umb.json",
                     surface_zarr_uri="s3://unused/surf.zarr",
                     ct_zarr_uri="s3://unused/ct.zarr",
-                    out_windings_dir=src,
+                    out_windings_dir=src.parent,
                     z0=100.0,
                     z1=200.0,
                 )
@@ -633,18 +606,18 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                 with atomic_band_publish(dest, meshes_dir=src, overwrite=False):
                     pass
 
-            # Simulate crash on 2nd os.replace (staging -> dest) during overwrite=True and verify full rollback!
+            # Simulate KeyboardInterrupt (BaseException) on 2nd os.replace (staging -> dest) and verify rollback!
             real_replace = os.replace
             calls = {"n": 0}
 
             def _flaky_replace(s_p, d_p):
                 calls["n"] += 1
                 if calls["n"] == 2:
-                    raise OSError("simulated mid-swap crash")
+                    raise KeyboardInterrupt
                 return real_replace(s_p, d_p)
 
             with mock.patch("tifxyz_io.os.replace", side_effect=_flaky_replace):
-                with self.assertRaises(OSError):
+                with self.assertRaises(KeyboardInterrupt):
                     with atomic_band_publish(dest, meshes_dir=src, overwrite=True) as st:
                         (st / "w010_new.txt").write_text("v2", encoding="utf-8")
 
@@ -658,6 +631,85 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                 (st / "w010_new.txt").write_text("v2", encoding="utf-8")
             self.assertFalse((dest / "w010_old.txt").exists())
             self.assertEqual((dest / "w010_new.txt").read_text(encoding="utf-8"), "v2")
+
+    def test_fix7_spliced_ct_contrast_prepublish_and_remesh_area_cm2_handoff(self) -> None:
+        """Spliced CT contrast runs on _spliced folders before commit, and remesh forwards inferred area_cm2."""
+        from ct_normal_contrast import _load_winding_grids
+
+        th = np.linspace(0.0, 1.5 * math.pi, 10)
+        zz = np.linspace(100.0, 140.0, 6)
+        zg, tg = np.meshgrid(zz, th, indexing="ij")
+        umb = UmbilicusCurve(np.array([0.0, 200.0]), np.array([150.0, 150.0]), np.array([150.0, 150.0]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            band_in = root / "band_in"
+            band_in.mkdir()
+            zyx = np.stack([zg, 150.0 + 30.0 * np.sin(tg), 150.0 + 30.0 * np.cos(tg)], axis=-1).astype(np.float32)
+            for suffix, cm2 in (("", 1.25), ("_spliced", 4.75)):
+                name = f"w010{suffix}"
+                save_tifxyz(TifxyzSurface(zyxs=zyx, scale_yx=(0.05, 0.05), uuid=name), band_in / name)
+                meta_p = band_in / name / "meta.json"
+                meta = json.loads(meta_p.read_text(encoding="utf-8"))
+                meta.pop("voxel_size_um", None)
+                meta.pop("area_vx2", None)
+                meta["area_cm2"] = cm2
+                meta_p.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+            # 1. ct_normal_contrast._load_winding_grids honors spliced=True vs spliced=False strictly
+            unspl = _load_winding_grids(band_in, spliced=False)
+            spl = _load_winding_grids(band_in, spliced=True)
+            self.assertEqual([v[0] for v in unspl.values()], ["w010"])
+            self.assertEqual([v[0] for v in spl.values()], ["w010_spliced"])
+
+            # 2. Verify run_holofield_on_real_band invokes evaluate_ct_normal_contrast inside atomic_band_publish
+            rhb_tree = ast.parse((REPO_ROOT / "holofield" / "run_holofield_band.py").read_text(encoding="utf-8"))
+            found_inside_atomic = False
+            for node in ast.walk(rhb_tree):
+                if isinstance(node, ast.With):
+                    is_atomic = any(
+                        isinstance(item.context_expr, ast.Call)
+                        and isinstance(item.context_expr.func, ast.Name)
+                        and item.context_expr.func.id == "atomic_band_publish"
+                        for item in node.items
+                    )
+                    if is_atomic:
+                        for sub in ast.walk(node):
+                            if (
+                                isinstance(sub, ast.Call)
+                                and isinstance(sub.func, ast.Name)
+                                and sub.func.id == "evaluate_ct_normal_contrast"
+                            ):
+                                kw_names = {kw.arg for kw in sub.keywords}
+                                self.assertIn("spliced", kw_names)
+                                found_inside_atomic = True
+            self.assertTrue(found_inside_atomic, "evaluate_ct_normal_contrast must run inside atomic_band_publish")
+
+            # 3. Verify remesh export with forwarded inferred_cm2_per_vx2 emits valid area_cm2 for render_ink.py
+            ws_spl = load_band_windings(band_in, include_spliced=True, spliced_only=True)
+            src = ws_spl[0][2]
+            self.assertIsNone(src.voxel_size_um)
+            self.assertIsNotNone(src.inferred_cm2_per_vx2)
+            assert src.inferred_cm2_per_vx2 is not None
+            inferred_um = math.sqrt(src.inferred_cm2_per_vx2 * 1.0e8)
+
+            r_grid = np.full((1, 32, 4), 30.0, dtype=np.float64)
+            remesh_out = root / "remesh_out"
+            export_cylindrical_windings_tifxyz(
+                r_grid=r_grid,
+                umb=umb,
+                z_grid=np.linspace(100.0, 140.0, 4),
+                out_dir=remesh_out,
+                z_out_min=100.0,
+                z_out_max=140.0,
+                wid_offset=10,
+                tag="holofield",
+                spliced=True,
+                voxel_size_um=inferred_um,
+            )
+            remesh_meta = json.loads((remesh_out / "w010_spliced_holofield" / "meta.json").read_text(encoding="utf-8"))
+            self.assertIn("area_cm2", remesh_meta)
+            self.assertGreater(float(remesh_meta["area_cm2"]), 0.0)
 
     def test_fix6_private_0700_sha256_native_lib_cache_security(self) -> None:
         """Native C++ cache uses user-private 0700 SHA-256 paths and rejects unsafe ownership/mode on POSIX."""

@@ -43,8 +43,8 @@ if args.holofield_refine:
     )
 ```
 
-## Compatibility Contracts
-1. Output `wNNN*/{x.tif,y.tif,z.tif,meta.json}` preserves exact `(rows, cols)` dimensions, `scale = [0.05, 0.05]`, `grid_rows`/`grid_cols` and `area_cm2` metadata (even when `voxel_size_um` is omitted), valid `z = 0` first-slice vertices, and `(-1, -1, -1)` invalid-vertex sentinels of `fit_spiral.py`. Passing `--spliced` (`spliced=True`) selects `wNNN_spliced` inputs and preserves `wNNN_spliced` output folder names.
+## Compatibility Contracts (`v2.0.2`)
+1. Output `wNNN*/{x.tif,y.tif,z.tif,meta.json}` preserves exact `(rows, cols)` dimensions, `scale = [0.05, 0.05]`, `grid_rows`/`grid_cols` and `area_cm2` metadata (even when `voxel_size_um` is omitted, forwarded across both native and remesh exports), valid `z = 0` first-slice vertices, and `(-1, -1, -1)` invalid-vertex sentinels of `fit_spiral.py`. Passing `--spliced` (`spliced=True`) selects `wNNN_spliced` inputs across both refinement and pre-publish `--run-ct-contrast` diagnostics, and preserves `wNNN_spliced` output folder names.
 2. Default export uses standard uncompressed Baseline float32 TIFF (`Compression=1`, `Predictor=1`) so outputs open directly in `PIL.Image`, `tifffile` without `imagecodecs`, and `VC3D`. The built-in reader also decodes Deflate, LZW, and IEEE `Predictor=3` inputs cleanly in pure NumPy when `imagecodecs` is unavailable.
 3. `holosnap/csrc/maxflow_mit.cpp` compiles on first use into a user-private `0700` SHA-256 content-addressed cache (`~/.cache/recto_field_snap`, configurable via `RECTO_FIELD_SNAP_CACHE_DIR`, falling back to a private `mkdtemp`) via system `g++`, `clang++`, or `cl.exe`, verifying ownership and permissions before loading.
-4. Band outputs are staged into a private sibling directory and committed atomically; in-place overwrite (`--out == --meshes`) is refused, and replacing an existing `--out` requires `--overwrite`.
+4. Band outputs are staged into a private sibling directory and committed atomically (restoring the prior band on any `BaseException` or interrupt); an `--out` directory that is or contains `--meshes` is refused, replacing an existing `--out` requires `--overwrite`, and Zarr streaming uses exact ray-annulus footprint pruning without lossy coarse-pyramid skipping.

@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     )
     ap.add_argument(
         "--out",
-        help="Destination directory for snapped native [0.05, 0.05] .tifxyz folders (must differ from --meshes)",
+        help="Destination directory for snapped native [0.05, 0.05] .tifxyz folders (must not be or contain --meshes)",
     )
     ap.add_argument("--z0", type=float, default=3200.0, help="Band start Z coordinate in fit frame")
     ap.add_argument("--z1", type=float, default=4200.0, help="Band end Z coordinate in fit frame")
@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             cfg_dict["pre_smooth"] = list(cfg_dict["pre_smooth"])
         payload: dict[str, Any] = {
             "preset": args.preset,
-            "version": "2.0.1",
+            "version": "2.0.2",
             "license": "MIT",
             "config": cfg_dict,
         }

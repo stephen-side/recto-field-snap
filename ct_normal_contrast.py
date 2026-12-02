@@ -47,8 +47,9 @@ def _load_winding_grids(
     meshes_dir: str | Path,
     *,
     coord_scale: float = 1.0,
+    spliced: bool = False,
 ) -> dict[int, tuple[str, np.ndarray, np.ndarray]]:
-    """Return `{wid: (folder_name, zyx_f64, valid_mask)}` skipping `_spliced` copies."""
+    """Return `{wid: (folder_name, zyx_f64, valid_mask)}` for only `_spliced` or only unspliced `wNNN` folders."""
     root = Path(meshes_dir)
     out: dict[int, tuple[str, np.ndarray, np.ndarray]] = {}
     for entry in sorted(root.iterdir()):
@@ -56,7 +57,7 @@ def _load_winding_grids(
             continue
         m = _WINDING_RE.match(entry.name)
         if m:
-            if m.group(2):
+            if bool(m.group(2)) != spliced:
                 continue
             wid = int(m.group(1))
         else:
@@ -255,6 +256,7 @@ def evaluate_ct_normal_contrast(
     coord_scales: dict[str, float] | None = None,
     seed: int = 42,
     streamer: OMEZarrStreamer | None = None,
+    spliced: bool = False,
 ) -> dict[str, Any]:
     """Compute truth-free `I(0) - 0.5*(I(-5)+I(+5))` CT normal contrast across one or more arms."""
     umb_pts = None
@@ -264,7 +266,7 @@ def evaluate_ct_normal_contrast(
     loaded_arms: dict[str, dict[int, tuple[str, np.ndarray, np.ndarray, np.ndarray, np.ndarray]]] = {}
     for arm_name, dpath in arm_dirs.items():
         sc = (coord_scales or {}).get(arm_name, 1.0)
-        wmap = _load_winding_grids(dpath, coord_scale=sc)
+        wmap = _load_winding_grids(dpath, coord_scale=sc, spliced=spliced)
         proc: dict[int, tuple[str, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
         for wid, (fname, zyx, valid) in wmap.items():
             unit_n, ok_n = _interior_unit_normals_zyx(zyx, valid, umb_pts)
@@ -388,6 +390,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     ap.add_argument("--edge", type=float, default=20.0)
     ap.add_argument("--samples", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--spliced", action="store_true", help="Select fit_spiral.py wNNN_spliced winding folders")
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
 
@@ -411,6 +414,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             coord_scales=scales,
             seed=args.seed,
             streamer=shared_st,
+            spliced=bool(args.spliced),
         )
         if args.gt_wraps:
             gt_res = evaluate_ct_normal_contrast(
