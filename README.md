@@ -8,7 +8,7 @@ All results in this repository use one frozen 14-parameter configuration (`--pre
 
 ## Method Overview
 
-Radial profiling of `PHerc. 0139` (`9.6 um` L2) shows that neural `surface-recto` predictions (`L0-th0.5`) drop roughly `33%-35%` of physical papyrus turns in tightly compressed interior regions (`74-75` detected slabs vs `107-112` physical sheets). Surface-only refinement tethered within `+-16 vx` of `fit_spiral` either stalls near `48%-49%` `within_2` (`v1-512x8`) or removes `42%-58%` of mesh area as masked holes (`PR2712_Cm`).
+Radial profiling of `PHerc. 0139` (`9.6 um` L2) shows that neural `surface-recto` predictions (`L0-th0.5`) drop roughly `33%-35%` of physical papyrus turns in tightly compressed interior regions (`74-75` detected slabs vs `107-112` physical sheets). Surface-only refinement tethered within `+-16 vx` of `fit_spiral` either stalls near `48%-49%` `within_2` (`v1-512x8`) or, in `#2712`'s `matched-only` mode (`PR2712_Cm`), removes `42%-58%` of mesh area as masked holes (`#2712` also provides a `feathered` mode for blending unmatched regions back toward the prior).
 
 `recto-field-snap` refines the windings in three stages while preserving 1:1 `.tifxyz` grid dimensions, `scale = [0.05, 0.05]`, and exact valid-vertex masks (`0` holes carved):
 
@@ -48,7 +48,7 @@ Evaluated with unmodified `ScrollPrize/villa` `get_ink_metrics.py` (`scrollprize
 | `P4-B3` (`13056..14592`) | `126` / `8,332,347` | `120,605,239` -> `120,605,239` | `5,343,760` / `78.80` | `6,571,775` / `96.90` | `+22.98%` (`+18.11 cm^2`) | `0.1644` -> `0.1811` | `0.4082` -> `0.3865` |
 | **4-Band Total** | **`29,128,462` verts** | **`481,911,623` -> `481,911,692`** | **`17,781,772` / `262.20`** | **`20,456,505` / `301.64`** | **`+15.04%` (`+39.44 cm^2`)** | **`0.1360` -> `0.1433` (`+0.0073`)** | **`0.4504` -> `0.4424` (`-0.0080`)** |
 
-On reference band `P4-B0` (`z = 9984..11520`), `HoloField v2` (`4,337,916` px / `63.97 cm^2`) also outperforms surface-only `v1-512x8` (`4,079,158` px / `60.15 cm^2`) by `+6.34%` and hole-masked `PR2712_Cm` (`2,919,156` px / `43.05 cm^2`, `56.28%` retention) by `+48.60%` (`+20.92 cm^2`), while lifting `Arm A`'s top `8192px` slice (`x = [253952:262144]`) from `569,152` to `667,747` fg pixels (`+17.32%`).
+On reference band `P4-B0` (`z = 9984..11520`), `HoloField v2` (`4,337,916` px / `63.97 cm^2`) also outperforms surface-only `v1-512x8` (`4,079,158` px / `60.15 cm^2`) by `+6.34%` and `#2712` `matched-only` (`PR2712_Cm`, `2,919,156` px / `43.05 cm^2`, `56.28%` retention) by `+48.60%` (`+20.92 cm^2`), while lifting `Arm A`'s top `8192px` slice (`x = [253952:262144]`) from `569,152` to `667,747` fg pixels (`+17.32%`).
 
 ### 2. `PHerc. 0139` 3-Band Multi-Winding Benchmark (`1` Locked + `2` Blind Bands)
 
@@ -72,7 +72,7 @@ Truth-free 56-chunk 3D CT normal contrast `I(0) - 0.5*(I(-5) + I(+5))` on shared
 
 Evaluated with public MIT checkpoints `domenicor046/reader-v4` and `Nieuwlaar/ink9um-dense-native` (plus `reader-v3` on `PHerc. 0841`), bidirectional normal passes, `pad=96` anti-phase dual-phase tile merging, and empty-void CT masking (`dark_veto=False`, so dark carbonized papyrus inside nonzero CT is never suppressed). Receipts: [`benchmarks/results_pherc0343_holofield_ab.json`](benchmarks/results_pherc0343_holofield_ab.json) and [`benchmarks/results_pherc0841_w00_control.json`](benchmarks/results_pherc0841_w00_control.json).
 
-- `PHerc. 0343` (`w047-w048`, `z = 9500..11000`, 18 ground-truth character boxes for `pan to ginomenon`): starting from an unsnapped smooth macro-spiral prior, frozen `HoloField v2` (`cal_off_vx = +2.513 vx`, `46,542` valid cells, `100%` mask parity) detects `18/18` letters and lifts ensemble letter-vs-background SNR from `0.6500` to `1.0652` (`+63.9%`), `dense_native` SNR from `0.5218` to `0.9143` (`+75.2%`), `Reader V4` SNR from `1.0883` to `1.4361` (`+32.0%`), and stroke area inside the 18 boxes from `87.39` to `95.46 mm^2` (`+108,097` fg px). Applying `E_clean` normal refinement onto Nieuwlaar's already `m7`-snapped `R5B2` mesh recovers `+10,595` additional stroke pixels (`1,359,753 -> 1,370,348` px) with slightly lower mean box SNR (`1.3249 -> 1.2601`).
+- `PHerc. 0343` (`w047-w048`, `z = 9500..11000`, 18 ground-truth character boxes for `pan to ginomenon`): starting from an unsnapped smooth macro-spiral prior, both arms detect `18/18` character boxes, while frozen `HoloField v2` (`cal_off_vx = +2.513 vx`, `46,542` valid cells, `100%` mask parity) lifts ensemble letter-vs-background SNR from `0.6500` to `1.0652` (`+63.9%`), `dense_native` SNR from `0.5218` to `0.9143` (`+75.2%`), `Reader V4` SNR from `1.0883` to `1.4361` (`+32.0%`), and stroke area inside the 18 boxes from `87.39` to `95.46 mm^2` (`+108,097` fg px). Applying `E_clean` normal refinement onto Nieuwlaar's already `m7`-snapped `R5B2` mesh recovers `+10,595` additional stroke pixels (`1,359,753 -> 1,370,348` px) with slightly lower mean box SNR (`1.3249 -> 1.2601`).
 - `PHerc. 0841` (`w00`, `9.366 um` held-out `inklabels` GT): `E_clean` normal refinement (`cal_off_vx = +2.0 vx`, `36,829` vertices) increases reading-side (`reverse`) ROC-AUC from `0.91369` to `0.92919` (`+0.01550`), PR-AUC from `0.80677` to `0.82315` (`+0.01638`), and best Dice-F1 from `0.73745` to `0.75558` (`+0.01813`), with blank-papyrus false-positive rate `5.272%` (`< 6%`) at `th = 0.45`.
 
 ## Known Limitations and Caveats
@@ -104,6 +104,11 @@ recto-field-snap \
 ```
 
 See [`villa_integration/VILLA_PR_GUIDE.md`](villa_integration/VILLA_PR_GUIDE.md) for the optional post-refinement hook in `ScrollPrize/villa/spiral-fitting/fit_spiral.py`. Surface-only presets (`--preset v1-512x8` and `--preset fast-384x10`) remain available when micro-CT streaming is omitted.
+
+Operational notes:
+- Coordinate frame: `--meshes`, `--umbilicus` (after `--umbilicus-scale`), and `--surface-level` must share the same voxel coordinate frame (for example, L2 voxels matching `fit_spiral.py` output).
+- Spliced windings and atomic output: pass `--spliced` to refine `fit_spiral.py --splice` (`wNNN_spliced`) directories while preserving folder names and `area_cm2` metadata. `--out` must differ from `--meshes` (in-place overwrite is refused) and is published atomically via a private staging directory; pass `--overwrite` to replace an existing `--out` directory.
+- TIFF compatibility and native cache: output `x/y/z.tif` files default to uncompressed Baseline float32 TIFF (`Compression=1`, `Predictor=1`) for direct compatibility with `PIL.Image`, `tifffile` without `imagecodecs`, and `VC3D`. The MIT C++20 Dinic extension (`holosnap/csrc/maxflow_mit.cpp`) compiles on first use into a user-private `0700` SHA-256 content-addressed cache (`~/.cache/recto_field_snap`, configurable via `RECTO_FIELD_SNAP_CACHE_DIR`).
 
 ## License and Dataset Attribution
 
