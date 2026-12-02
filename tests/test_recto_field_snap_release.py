@@ -109,7 +109,7 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
         )
         p2 = json.loads(cp_v2.stdout)
         self.assertEqual(p2["preset"], "v2-holofield")
-        self.assertEqual(p2["version"], "2.0.2")
+        self.assertEqual(p2["version"], "2.0.3")
         c = p2["config"]
         self.assertAlmostEqual(float(c["dz"]), 8.0)
         self.assertEqual(int(c["n_theta"]), 512)
@@ -747,6 +747,31 @@ class TestRectoFieldSnapStandaloneRelease(unittest.TestCase):
                         self.assertTrue(maxflow_bridge._is_safe_shared_lib(dummy_lib))
                     with mock.patch.object(maxflow_bridge.os, "lstat", side_effect=[fake_dir_ok, fake_file_gw]):
                         self.assertFalse(maxflow_bridge._is_safe_shared_lib(dummy_lib))
+
+
+    def test_fix8_console_script_entrypoint_exits_zero_cleanly(self) -> None:
+        """Setuptools sys.exit(cli_main()) wrapper exits 0 with empty stderr (no dict printed to stderr)."""
+        clean_env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
+        clean_env["PYTHONPATH"] = str(REPO_ROOT)
+        clean_env["CUDA_VISIBLE_DEVICES"] = ""
+        cp = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; from holosnap.__main__ import cli_main; "
+                "sys.exit(cli_main(['--preset', 'v2-holofield', '--dry-run-config']))",
+            ],
+            cwd=tempfile.gettempdir(),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(cp.returncode, 0, f"Expected exit 0, got {cp.returncode}; stderr={cp.stderr!r}")
+        self.assertEqual(cp.stderr.strip(), "")
+        payload = json.loads(cp.stdout)
+        self.assertEqual(payload["version"], "2.0.3")
+        self.assertEqual(payload["preset"], "v2-holofield")
 
 
 if __name__ == "__main__":

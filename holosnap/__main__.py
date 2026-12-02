@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             cfg_dict["pre_smooth"] = list(cfg_dict["pre_smooth"])
         payload: dict[str, Any] = {
             "preset": args.preset,
-            "version": "2.0.2",
+            "version": "2.0.3",
             "license": "MIT",
             "config": cfg_dict,
         }
@@ -171,5 +171,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     return rep
 
 
+def cli_main(argv: list[str] | None = None) -> int:
+    """Console-script entrypoint returning exit code 0 for setuptools sys.exit() wrappers."""
+    main(argv)
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(cli_main())

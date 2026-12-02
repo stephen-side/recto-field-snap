@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "recto-field-snap"
-version = "2.0.2"
+version = "2.0.3"
 description = "Hole-free multi-modal Surf+CT papyrus surface transport and exact 3D normal clearance (.tifxyz) for Vesuvius Challenge virtual unwrapping."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,8 +22,8 @@ dependencies = [
 Repository = "https://github.com/stephen-side/recto-field-snap"
 
 [project.scripts]
-recto-field-snap = "holosnap.__main__:main"
-holosnap = "holosnap.__main__:main"
+recto-field-snap = "holosnap.__main__:cli_main"
+holosnap = "holosnap.__main__:cli_main"
 
 [tool.setuptools]
 packages = ["holosnap", "holofield", "villa_integration"]
